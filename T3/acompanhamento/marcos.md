@@ -59,6 +59,8 @@ O problema afere o conceito de **caminho mínimo de origem única** em grafos po
 
 Um caminho com mais voos pode ser mais curto que um voo direto, se a soma dos seus pesos for menor. O algoritmo usado para encontrar essas distâncias é definido no marco 2.
 
+**Família do problema (preliminar):** caminho mínimo. Não é árvore geradora mínima nem fluxo. A classificação é detalhada no marco 2, seção 6.
+
 ## 8. Instância Pequena (criada pelo grupo)
 
 Instância com 4 cidades e 6 voos, montada para ter os casos que importam no problema: um voo repetido e caminhos com mais voos que são mais baratos que o voo direto.
@@ -399,6 +401,130 @@ Evolução de `edgeTo`:
 | 3 | `1→3 (3)` no passo 2, `1→3 (1)` no passo 3 | `1→3 (1)` |
 | 4 | `3→4 (8)` no passo 6, `2→4 (5)` no passo 9 | `2→4 (5)` |
 
+### Representação visual
+
+Um retrato do grafo depois de cada `delMin` e dos relaxamentos que vêm logo depois. Em cada cidade aparece o valor atual de `distTo`.
+
+* 🟩 **verde:** cidade já retirada da fila (distância definitiva);
+* 🟨 **amarelo:** cidade na fila (`pq`), com estimativa provisória;
+* ⬜ **cinza:** cidade ainda não alcançada (`distTo = ∞`);
+* **aresta azul grossa:** voo guardado em `edgeTo`.
+
+#### Estado inicial
+
+```text
+distTo = [0, ∞, ∞, ∞]      pq = { 1: 0 }
+```
+
+```mermaid
+graph LR
+    c1(("1<br/>d = 0")) -->|4| c2(("2<br/>d = ∞"))
+    c1 -->|1| c3(("3<br/>d = ∞"))
+    c1 -->|3| c3
+    c3 -->|2| c2
+    c2 -->|5| c4(("4<br/>d = ∞"))
+    c3 -->|8| c4
+    classDef feita fill:#16a34a,stroke:#14532d,color:#fff
+    classDef fila fill:#facc15,stroke:#a16207,color:#000
+    classDef nova fill:#e5e7eb,stroke:#6b7280,color:#000
+    class c1 fila
+    class c2,c3,c4 nova
+```
+
+#### Depois dos passos 1 a 4: retira `1` e relaxa seus voos
+
+```text
+distTo = [0, 4, 1, ∞]      pq = { 3: 1, 2: 4 }
+```
+
+```mermaid
+graph LR
+    c1(("1<br/>d = 0")) -->|4| c2(("2<br/>d = 4"))
+    c1 -->|1| c3(("3<br/>d = 1"))
+    c1 -->|3| c3
+    c3 -->|2| c2
+    c2 -->|5| c4(("4<br/>d = ∞"))
+    c3 -->|8| c4
+    classDef feita fill:#16a34a,stroke:#14532d,color:#fff
+    classDef fila fill:#facc15,stroke:#a16207,color:#000
+    classDef nova fill:#e5e7eb,stroke:#6b7280,color:#000
+    class c1 feita
+    class c2,c3 fila
+    class c4 nova
+    linkStyle 0,1 stroke:#2563eb,stroke-width:4px
+```
+
+O voo `1→3 (3)` chegou a ser usado no passo 2, mas foi trocado pelo `1→3 (1)` no passo 3.
+
+#### Depois dos passos 5 a 7: retira `3` e relaxa seus voos
+
+```text
+distTo = [0, 3, 1, 9]      pq = { 2: 3, 4: 9 }
+```
+
+```mermaid
+graph LR
+    c1(("1<br/>d = 0")) -->|4| c2(("2<br/>d = 3"))
+    c1 -->|1| c3(("3<br/>d = 1"))
+    c1 -->|3| c3
+    c3 -->|2| c2
+    c2 -->|5| c4(("4<br/>d = 9"))
+    c3 -->|8| c4
+    classDef feita fill:#16a34a,stroke:#14532d,color:#fff
+    classDef fila fill:#facc15,stroke:#a16207,color:#000
+    classDef nova fill:#e5e7eb,stroke:#6b7280,color:#000
+    class c1,c3 feita
+    class c2,c4 fila
+    linkStyle 1,3,5 stroke:#2563eb,stroke-width:4px
+```
+
+A cidade `2` trocou o voo direto (`d = 4`) pelo caminho `1 → 3 → 2` (`d = 3`).
+
+#### Depois dos passos 8 e 9: retira `2` e relaxa seus voos
+
+```text
+distTo = [0, 3, 1, 8]      pq = { 4: 8 }
+```
+
+```mermaid
+graph LR
+    c1(("1<br/>d = 0")) -->|4| c2(("2<br/>d = 3"))
+    c1 -->|1| c3(("3<br/>d = 1"))
+    c1 -->|3| c3
+    c3 -->|2| c2
+    c2 -->|5| c4(("4<br/>d = 8"))
+    c3 -->|8| c4
+    classDef feita fill:#16a34a,stroke:#14532d,color:#fff
+    classDef fila fill:#facc15,stroke:#a16207,color:#000
+    classDef nova fill:#e5e7eb,stroke:#6b7280,color:#000
+    class c1,c2,c3 feita
+    class c4 fila
+    linkStyle 1,3,4 stroke:#2563eb,stroke-width:4px
+```
+
+A cidade `4` trocou `3 → 4` (`d = 9`) por `2 → 4` (`d = 8`).
+
+#### Passo 10: retira `4` e termina
+
+```text
+distTo = [0, 3, 1, 8]      pq = { }
+```
+
+```mermaid
+graph LR
+    c1(("1<br/>d = 0")) -->|4| c2(("2<br/>d = 3"))
+    c1 -->|1| c3(("3<br/>d = 1"))
+    c1 -->|3| c3
+    c3 -->|2| c2
+    c2 -->|5| c4(("4<br/>d = 8"))
+    c3 -->|8| c4
+    classDef feita fill:#16a34a,stroke:#14532d,color:#fff
+    class c1,c2,c3,c4 feita
+    linkStyle 1,3,4 stroke:#2563eb,stroke-width:4px
+```
+
+Todas as cidades ficaram verdes e as arestas azuis formam a árvore de caminhos mínimos.
+
 ## 4. Resultado
 
 ```text
@@ -482,5 +608,243 @@ Na instância, o laço rodou 4 vezes (passos 1, 5, 8 e 10), uma para cada cidade
 ## 7. Observações para o marco 4
 
 * converter as cidades `1..n` para os vértices `0..n-1`;
-* trocar `double` por `long` em `distTo[]` e nos pesos, para garantir valores inteiros exatos (distâncias de até cerca de `10¹⁴`);
+* verificar se o `double` de `distTo[]` representa as distâncias sem erro (até cerca de `10¹⁴`);
 * trocar `StdIn` por uma leitura mais rápida, já que são até 200.000 voos.
+
+---
+
+# Marco 4 — Adaptação e Integração
+
+## 1. Implementação de referência
+
+Todas as classes vêm de [`carubbi/RPG` — `algs4-java`](https://github.com/carubbi/RPG/tree/main/algs4-java/algs4).
+
+| Classe `algs4` | Papel | Situação |
+|----------------|-------|----------|
+| `DijkstraSP` | `distTo[]`, `edgeTo[]`, `relax` e o laço principal | reutilizada (sem `pathTo` e `main`) |
+| `EdgeWeightedDigraph` | grafo com listas de adjacência | reutilizada (sem os construtores com `In`, `StdRandom` e de cópia, sem `toDot` e `main`) |
+| `DirectedEdge` | um voo: `from`, `to`, `weight` | reutilizada (sem `main`) |
+| `IndexMinPQ` | fila de prioridade indexada | reutilizada (sem `change`, que é `@Deprecated`, e `main`) |
+| `Bag` | lista de adjacência de cada cidade | reutilizada (sem `main`) |
+
+**O código dos métodos mantidos não foi alterado.** `relax`, `delMin`, `decreaseKey`, `swim`, `sink`, `check` e os demais estão iguais aos da referência, incluindo as validações.
+
+## 2. Integração
+
+O `main` faz só três coisas:
+
+1. lê `n`, `m` e os `m` voos, criando um `DirectedEdge(a − 1, b − 1, c)` para cada um e adicionando ao `EdgeWeightedDigraph`;
+2. executa `new DijkstraSP(grafo, 0)`, com a cidade `1` como vértice `0`;
+3. imprime `distTo(v)` de `v = 0` até `n − 1`, numa única linha.
+
+```text
+entrada ──→ EdgeWeightedDigraph ──→ DijkstraSP(grafo, 0) ──→ distTo(0..n-1) ──→ saída
+             (Bag<DirectedEdge>)     (IndexMinPQ<Double>)
+```
+
+## 3. Principais trechos do código
+
+Os trechos abaixo estão em [`src/Main.java`](../src/Main.java). O 3.1 foi escrito pelo grupo. Os demais são do `algs4`, sem alteração.
+
+### 3.1 Integração — `main` (grupo)
+
+```java
+BufferedReader entrada = new BufferedReader(new InputStreamReader(System.in));
+
+StringTokenizer cabecalho = new StringTokenizer(entrada.readLine());
+int cidades = Integer.parseInt(cabecalho.nextToken());
+int voos = Integer.parseInt(cabecalho.nextToken());
+
+EdgeWeightedDigraph grafo = new EdgeWeightedDigraph(cidades);
+for (int i = 0; i < voos; i++) {
+    StringTokenizer linha = new StringTokenizer(entrada.readLine());
+    int a = Integer.parseInt(linha.nextToken()) - 1;
+    int b = Integer.parseInt(linha.nextToken()) - 1;
+    int c = Integer.parseInt(linha.nextToken());
+    grafo.addEdge(new DirectedEdge(a, b, c));
+}
+
+DijkstraSP caminhos = new DijkstraSP(grafo, 0);
+
+StringBuilder saida = new StringBuilder();
+for (int v = 0; v < cidades; v++) {
+    if (v > 0) saida.append(' ');
+    saida.append((long) caminhos.distTo(v));
+}
+System.out.println(saida);
+```
+
+* cada linha `a b c` vira um `DirectedEdge` de `a − 1` para `b − 1` com peso `c`. O voo é adicionado só na lista de `a`, o que preserva a direção;
+* voos repetidos viram arestas separadas, porque nada é descartado na leitura;
+* a origem é o vértice `0` (cidade `1`);
+* `(long)` imprime a distância sem casas decimais (alteração 5).
+
+### 3.2 Armazenamento do grafo — `addEdge` (`EdgeWeightedDigraph`)
+
+```java
+public void addEdge(DirectedEdge e) {
+    int v = e.from();
+    int w = e.to();
+    validateVertex(v);
+    validateVertex(w);
+    adj[v].add(e);
+    indegree[w]++;
+    E++;
+}
+```
+
+`adj[v]` é uma `Bag`, que insere no início da lista. Por isso os voos aparecem na ordem inversa da leitura, como foi visto no rastreamento do marco 3.
+
+### 3.3 Inicialização e laço principal — construtor de `DijkstraSP`
+
+```java
+distTo = new double[digraph.V()];
+edgeTo = new DirectedEdge[digraph.V()];
+
+validateVertex(s);
+
+for (int v = 0; v < digraph.V(); v++)
+    distTo[v] = Double.POSITIVE_INFINITY;
+distTo[s] = 0.0;
+
+// relax vertices in order of distance from s
+pq = new IndexMinPQ<Double>(digraph.V());
+pq.insert(s, distTo[s]);
+while (!pq.isEmpty()) {
+    int v = pq.delMin();
+    for (DirectedEdge e : digraph.adj(v))
+        relax(e);
+}
+```
+
+* todas as distâncias começam em `∞`, menos a origem, que começa em `0`;
+* a fila começa só com a origem;
+* cada `delMin` retira a cidade pendente de menor `distTo`, que a partir daí é definitiva (pesos positivos);
+* todos os voos que saem dela são relaxados.
+
+Antes desse trecho, o construtor percorre todas as arestas e lança exceção se algum peso for negativo. No problema isso nunca acontece, porque `c ≥ 1`.
+
+### 3.4 Relaxamento — `relax` (`DijkstraSP`)
+
+```java
+private void relax(DirectedEdge e) {
+    int v = e.from(), w = e.to();
+    if (distTo[w] > distTo[v] + e.weight()) {
+        distTo[w] = distTo[v] + e.weight();
+        edgeTo[w] = e;
+        if (pq.contains(w)) pq.decreaseKey(w, distTo[w]);
+        else                pq.insert(w, distTo[w]);
+    }
+}
+```
+
+* se passar por `v` deixa `w` mais perto, `distTo[w]` e `edgeTo[w]` são atualizados;
+* se `w` já está na fila, sua prioridade diminui (`decreaseKey`); senão, ele entra (`insert`);
+* com voos repetidos, o de menor peso vence aqui: no marco 3, o `1→3 (3)` foi trocado pelo `1→3 (1)` no passo 3.
+
+### 3.5 Fila de prioridade indexada — `insert`, `decreaseKey` e `delMin` (`IndexMinPQ`)
+
+A fila indexada **não foi escolha do grupo**: ela já faz parte do `DijkstraSP` original do `algs4`, que declara
+
+```java
+private IndexMinPQ<Double> pq;    // priority queue of vertices
+```
+
+e usa `contains`, `decreaseKey` e `insert` no `relax`. Uma fila comum (`MinPQ`) também resolveria o problema, na versão "preguiçosa" do Dijkstra: cada melhoria insere uma nova entrada, e as entradas desatualizadas são descartadas ao sair da fila. O tempo continuaria `O(E log V)`, mas a fila poderia chegar a `E` elementos em vez de `V`. Além disso, o `algs4` não tem essa versão do Dijkstra, então teríamos que reescrever o laço principal e o `relax`. Por isso a `IndexMinPQ` foi mantida.
+
+```java
+public void insert(int i, Key key) {
+    validateIndex(i);
+    if (contains(i)) throw new IllegalArgumentException("index is already in the priority queue");
+    n++;
+    qp[i] = n;
+    pq[n] = i;
+    keys[i] = key;
+    swim(n);
+}
+
+public void decreaseKey(int i, Key key) {
+    // ... validações (índice na fila e chave realmente menor)
+    keys[i] = key;
+    swim(qp[i]);
+}
+
+public int delMin() {
+    if (n == 0) throw new NoSuchElementException("Priority queue underflow");
+    int min = pq[1];
+    exch(1, n--);
+    sink(1);
+    assert min == pq[n+1];
+    qp[min] = -1;        // delete
+    keys[min] = null;    // to help with garbage collection
+    pq[n+1] = -1;        // not needed
+    return min;
+}
+```
+
+A fila é um heap binário guardado em três vetores:
+
+| Vetor | Conteúdo |
+|-------|----------|
+| `pq[k]` | cidade na posição `k` do heap (a menor fica em `pq[1]`) |
+| `qp[i]` | posição da cidade `i` no heap (`−1` se ela não está na fila) |
+| `keys[i]` | prioridade da cidade `i`, ou seja, o seu `distTo` |
+
+* `qp[]` é o que torna a fila **indexada**: com ele, `contains(i)` e a localização de `i` para o `decreaseKey` custam `O(1)`;
+* `swim` sobe o elemento enquanto ele for menor que o pai, e `sink` desce o elemento enquanto ele for maior que um filho. Os dois custam `O(log V)`;
+* `delMin` troca a raiz com o último elemento, diminui o heap e corrige a posição com `sink`.
+
+Esses três métodos formam a parte `O(log V)` da complexidade calculada no marco 2.
+
+## 4. Alterações realizadas e justificativas
+
+1. **Classes aninhadas em `Main.java`.** O CSES aceita apenas um arquivo por submissão. As classes viraram `private static class` dentro de `Main`, sem o `package algs4`;
+2. **Retirados os trechos que dependem de `In`, `StdIn`, `StdOut`, `StdRandom` e `Stack`.** São os `main()` de teste de cada classe, os construtores de `EdgeWeightedDigraph` que leem arquivo, sorteiam arestas ou copiam o grafo, e o `pathTo()` do `DijkstraSP`. Nenhum deles é usado na solução, e mantê-los obrigaria a trazer mais cinco classes que não participam do algoritmo. Pelo mesmo motivo saíram `toDot()` e o `change()` (`@Deprecated`, só chama `changeKey()`);
+3. **Cidades `1..n` → vértices `0..n−1`.** O `algs4` numera os vértices a partir de `0`. A conversão é feita na leitura e a saída é impressa na ordem dos vértices;
+4. **`StdIn` trocado por `BufferedReader` + `StringTokenizer`**, da biblioteca padrão do Java (a mesma leitura usada no T2). A entrada tem até 600.001 números, e o `StdIn` lê com `Scanner`, que é lento para esse volume. Medimos a solução completa com as duas leituras, nas entradas máximas da seção 6:
+
+   | Leitura | Tempo da solução, sem a JVM |
+   |---------|-----------------------------|
+   | `StdIn` do `algs4` | ~0,40 s |
+   | `BufferedReader` + `StringTokenizer` | ~0,25 s |
+
+   Localmente as duas passariam, mas no T2 o pior teste do CSES levou 0,97 s de 1,00 s, o que mostra que o juiz é bem mais lento que a nossa máquina. Usar o `StdIn` exigiria ainda colar a classe inteira (694 linhas) no `Main.java`, já que o CSES aceita um arquivo só;
+5. **`double` mantido em `distTo[]` e nos pesos.** A ideia inicial (marco 3) era trocar por `long`, mas isso exigiria mexer em `DijkstraSP`, `DirectedEdge` e na chave da `IndexMinPQ`. Não foi preciso:
+   * os pesos são inteiros de até `10⁹`, e a maior distância possível é `(n − 1) · 10⁹ < 10¹⁴`;
+   * o `double` representa **exatamente** todo inteiro até `2⁵³ ≈ 9 · 10¹⁵`;
+   * a soma de dois inteiros exatos que continua abaixo de `2⁵³` também é exata. Então as somas e comparações do `relax` não têm erro de arredondamento.
+
+   Na impressão, o valor é convertido com `(long)` para sair sem casas decimais. Isso foi conferido no caso da cadeia pura (seção 6), cuja resposta é exatamente `99.999 · 10⁹`;
+6. **Saída montada num `StringBuilder`** e impressa uma vez, em vez de 100.000 chamadas a `StdOut.print`;
+7. **`check()` mantido.** Ele só executa com `java -ea` e confere as condições de otimalidade do caminho mínimo. Os dois casos pequenos passaram por ele sem erro.
+
+## 5. Dependências
+
+Todas as dependências diretas estão no repositório, dentro de [`src/Main.java`](../src/Main.java). Fora delas, o código usa apenas a biblioteca padrão do Java (`java.io` e `java.util`). Nenhuma biblioteca externa resolve o problema.
+
+## 6. Execução reproduzível
+
+Ambiente: Java 26.0.1 (`javac` e `java`), Windows 11. Comandos executados na pasta `T3`:
+
+```bash
+javac -d classes src/Main.java
+java -cp classes Main < dados/caso-1.txt
+java -cp classes Main < dados/caso-2.txt
+```
+
+| Caso | Entrada | Esperado | Obtido | Com `java -ea` (`check()`) |
+|------|---------|----------|--------|---------------------------|
+| `caso-1.txt` | exemplo oficial do CSES | `0 5 2` | `0 5 2` | `0 5 2`, sem erro |
+| `caso-2.txt` | instância do grupo | `0 3 1 8` | `0 3 1 8` | `0 3 1 8`, sem erro |
+
+Também foi executada uma verificação de desempenho com entradas no limite do problema (`n = 100.000`, `m = 200.000`). As entradas foram geradas por um script, e as saídas foram comparadas com uma implementação independente de Dijkstra em Python (`heapq`):
+
+| Entrada | Tempo da solução, sem a JVM | Igual à referência |
+|---------|-----------------------------|--------------------|
+| cadeia `1 → 2 → … → n` com peso `10⁹` + arestas aleatórias | ~0,24 s | sim |
+| voos `1 → v` para todo `v` + arestas aleatórias | ~0,27 s | sim |
+| cadeia pura com peso `10⁹` (resposta máxima `99999000000000`) | ~0,11 s | sim |
+
+O tempo foi medido dentro do programa (`System.nanoTime`), da leitura até a impressão, e é a mediana de 5 execuções. A inicialização da JVM ficou de fora porque varia muito de uma máquina para outra.
+
+Os testes completos, incluindo casos-limite, ficam para o marco 5.
